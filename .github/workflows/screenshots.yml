@@ -1,0 +1,30 @@
+name: Capture PWA screenshots
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/screenshots.yml
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capture screenshots with headless Chrome
+        run: |
+          set -e
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium)
+          echo "Using $CHROME"
+          "$CHROME" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --window-size=390,844 --force-device-scale-factor=2 --virtual-time-budget=15000 --timeout=30000 --screenshot=screenshot-narrow-home.png https://www.authormasoncarter.com/
+          "$CHROME" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --window-size=390,844 --force-device-scale-factor=2 --virtual-time-budget=15000 --timeout=30000 --screenshot=screenshot-narrow-class.png https://www.authormasoncarter.com/p/class-with-mason-school-of-literary.html
+          "$CHROME" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --window-size=1280,800 --force-device-scale-factor=1 --virtual-time-budget=15000 --timeout=30000 --screenshot=screenshot-wide-home.png https://www.authormasoncarter.com/
+          ls -l *.png
+          file *.png
+      - name: Commit screenshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add screenshot-narrow-home.png screenshot-narrow-class.png screenshot-wide-home.png
+          git diff --cached --quiet || git commit -m "Add PWA screenshots"
+          git push
